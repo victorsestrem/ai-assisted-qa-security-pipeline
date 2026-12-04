@@ -9,7 +9,7 @@
 ![k6](https://img.shields.io/badge/k6-load_testing-7D64FF?logo=k6&logoColor=white)
 ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-scanned_with_zizmor-2088FF?logo=githubactions&logoColor=white)
 
-**Stack:** Claude Code skills and read-only subagents, Cursor as a second reviewer, Claude Security for diff scans before release, OSV-Scanner and a dependency-audit skill, gitleaks, zizmor, an insecure-defaults check, Playwright with axe-core, k6 and Lighthouse.
+**Stack:** Claude Code skills and read-only subagents, Cursor as a second reviewer, Claude Security for diff scans before release, Semgrep for static analysis, OWASP ZAP and nuclei for dynamic checks, OSV-Scanner, cargo audit, composer audit and a dependency-audit skill, gitleaks, zizmor, an insecure-defaults check, Playwright with axe-core, k6 and Lighthouse.
 
 **Status:** in use since September 2026. 30 audit reports across 10 projects as of December 3, 2026. The projects with reports are the higher-risk ones (logins, customer data, servers, payments); not every project has one.
 
@@ -19,12 +19,12 @@ AI coding agents write code fast, and they are confident about it. A builder age
 
 ## How it works
 
-- **One command, fixed order.** A QA skill runs the axes in sequence: diff security review, insecure configuration, secrets in git history, dependencies, GitHub Actions workflows, real browser navigation with accessibility checks, and performance. Each axis first states whether it applies to the project and why.
+- **One command, fixed order.** A QA skill runs the axes in sequence: diff security review and static analysis (Semgrep), insecure configuration, secrets in git history, dependencies (OSV-Scanner, cargo audit, composer audit), GitHub Actions workflows, real browser navigation with accessibility checks, and performance. Each axis first states whether it applies to the project and why.
 - **One report per project, stable IDs.** Findings are written to `docs/qa/LAUDO-<date>.md` with IDs such as `QA-001`, a severity and the proof (file and line, command, or commit). Old reports are never edited.
 - **Mandatory retest.** The next round starts by re-reading the previous report. Every open ID is marked closed, partly closed, open, worse, not verifiable, or accepted, each with proof.
 - **Only claims what ran.** An axis that did not run is reported as "not run" with the reason. It is never silently skipped or assumed green.
 - **Points, does not fix.** The audit never changes code. Each finding becomes a separate task for a builder session, and the auditor is a read-only subagent that starts with a fresh context. Cursor reviews work done by Claude, so the two tools check each other.
-- **Penetration tests need written authorization.** The dynamic pentest section runs only when an authorization block is filled in. Load tests run only against staging or inside the container network.
+- **Security tests need written authorization.** The dynamic security test section (OWASP ZAP, nuclei, scripted checks) runs only when an authorization block is filled in, and I run it myself with these tools. Load tests run only against staging or inside the container network.
 - **Security scan before release.** Before anything goes to a server or an app store, a Claude Security scan of the change runs. Confirmed findings become proposals in the project's improvement inbox; fixes wait for the owner's approval.
 
 ## Architecture
@@ -58,16 +58,16 @@ flowchart LR
 ## Results
 
 - **30 audit reports across 10 projects**, written since September 2026.
-- **One product, a self-hosted remote-access platform:** 72 findings tracked with IDs across 5 reports. The pre-release report recorded 0 critical, 1 high, 1 medium and 3 low findings. The retest of 36 IDs: 11 closed, 5 partly closed, 20 open, 0 worse. One high finding was closed and verified live: a controlled load test I ran on my own project, simulating 3 clients opening 25,000 connections each (75,000 in total), showed them held to 64 connections per IP, with the rest refused and no crash.
-- **One client system in staging:** a penetration test with 0 critical, 0 high and 0 medium findings, 2 low.
+- **One project, a self-hosted remote-access platform for my own use:** 72 findings tracked with IDs across 5 reports, each retested in the next round. One high finding was closed and verified live: a connection saturation test I ran myself in a lab environment, simulating 3 clients opening 25,000 connections each (75,000 in total), showed the connection limits refusing the excess with no crash.
+- **One client system in staging:** an authorized security test, run by me with AI, with 0 critical, 0 high and 0 medium findings, 2 low.
 - **8 projects** have a recorded Claude Security scan.
 
 ## Limits, stated honestly
 
 - Reports exist in 10 projects, not in every project. Smaller sites and internal tools are not audited this way.
-- The retest shows what is still open: on the remote-access product, 20 of 36 retested IDs were still open at the time of the report.
+- The retest shows what is still open: open IDs stay in the report with their reason until they are closed with proof.
 - Dependabot and CodeQL are not part of this process.
-- The pentest is an authorized, scoped exercise run by me with these tools, not a third-party certification.
+- The security test is an authorized, scoped exercise run by me with these tools, not a third-party penetration test or certification.
 
 ## What I'd do differently
 
